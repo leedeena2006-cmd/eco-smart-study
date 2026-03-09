@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { 
   FileText, 
   Search, 
@@ -113,24 +113,36 @@ export default function LibraryPage() {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [videoProgress, setVideoProgress] = useState(33); // Starting at 33% for demo
+  const [videoProgress, setVideoProgress] = useState(0);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
-  // Reset playback state when changing selection
   useEffect(() => {
     setIsPlaying(false);
-    setVideoProgress(33);
+    setVideoProgress(0);
   }, [selectedDoc]);
 
-  // Simulate video playback progress
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (isPlaying) {
-      interval = setInterval(() => {
-        setVideoProgress(prev => (prev < 100 ? prev + 0.1 : 0));
-      }, 100);
+  const togglePlayback = () => {
+    if (videoRef.current) {
+      if (isPlaying) {
+        videoRef.current.pause();
+      } else {
+        videoRef.current.play().catch(err => {
+          console.error("Playback failed", err);
+        });
+      }
+      setIsPlaying(!isPlaying);
     }
-    return () => clearInterval(interval);
-  }, [isPlaying]);
+  };
+
+  const handleTimeUpdate = () => {
+    if (videoRef.current) {
+      const current = videoRef.current.currentTime;
+      const duration = videoRef.current.duration;
+      if (duration) {
+        setVideoProgress((current / duration) * 100);
+      }
+    }
+  };
 
   const filteredDocs = libraryDocs.filter(doc => {
     const matchesSearch = doc.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -205,40 +217,40 @@ export default function LibraryPage() {
             {selectedDoc.type === "Video" ? (
               <div className="w-full max-w-4xl p-8 space-y-6">
                 <div className="relative aspect-video bg-black rounded-3xl overflow-hidden shadow-2xl group border-8 border-white">
-                  {isPlaying ? (
-                    <div className="absolute inset-0 bg-slate-900 flex items-center justify-center">
-                       {/* In a real production app, we would use a proper video tag here */}
-                       <div className="text-white text-center space-y-4">
-                          <Loader2 className="animate-spin mx-auto text-primary" size={48} />
-                          <p className="font-bold text-sm">Streaming Digital Content...</p>
-                       </div>
-                    </div>
-                  ) : (
-                    <>
-                      {selectedDoc.thumbnail && (
-                        <Image 
-                          src={selectedDoc.thumbnail} 
-                          alt="Video Thumbnail" 
-                          fill 
-                          className="object-cover opacity-60"
-                        />
-                      )}
-                    </>
-                  )}
+                  <video 
+                    ref={videoRef}
+                    src={selectedDoc.videoUrl}
+                    className={cn("w-full h-full object-cover", !isPlaying && "opacity-40")}
+                    onTimeUpdate={handleTimeUpdate}
+                    onEnded={() => setIsPlaying(false)}
+                    onClick={togglePlayback}
+                  />
                   
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/40 transition-colors">
-                    <Button 
-                      size="lg" 
-                      onClick={() => setIsPlaying(!isPlaying)}
-                      className="h-20 w-20 rounded-full bg-primary/90 hover:bg-primary hover:scale-110 transition-all shadow-xl"
-                    >
-                      {isPlaying ? <PauseCircle size={40} /> : <PlayCircle size={40} />}
-                    </Button>
-                  </div>
+                  {!isPlaying && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/40 transition-colors">
+                      <Button 
+                        size="lg" 
+                        onClick={togglePlayback}
+                        className="h-20 w-20 rounded-full bg-primary/90 hover:bg-primary hover:scale-110 transition-all shadow-xl"
+                      >
+                        <PlayCircle size={40} />
+                      </Button>
+                    </div>
+                  )}
 
                   <div className="absolute bottom-0 inset-x-0 p-6 bg-gradient-to-t from-black/90 to-transparent">
                     <div className="flex flex-col gap-4">
-                      <div className="w-full h-1.5 bg-white/20 rounded-full overflow-hidden cursor-pointer group/progress">
+                      <div 
+                        className="w-full h-1.5 bg-white/20 rounded-full overflow-hidden cursor-pointer group/progress"
+                        onClick={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          const x = e.clientX - rect.left;
+                          const clickedPos = x / rect.width;
+                          if (videoRef.current) {
+                            videoRef.current.currentTime = clickedPos * videoRef.current.duration;
+                          }
+                        }}
+                      >
                         <div 
                           className="h-full bg-primary transition-all duration-300 relative" 
                           style={{ width: `${videoProgress}%` }}
@@ -249,7 +261,7 @@ export default function LibraryPage() {
                       
                       <div className="flex justify-between items-center text-white">
                         <div className="flex items-center gap-6">
-                           <button onClick={() => setIsPlaying(!isPlaying)} className="hover:text-primary transition-colors">
+                           <button onClick={togglePlayback} className="hover:text-primary transition-colors">
                               {isPlaying ? <PauseCircle size={24} /> : <PlayCircle size={24} />}
                            </button>
                            <div className="flex items-center gap-2">
@@ -259,7 +271,8 @@ export default function LibraryPage() {
                               </div>
                            </div>
                            <span className="text-xs font-mono font-bold">
-                            {Math.floor((videoProgress / 100) * 18)}:{(Math.floor((videoProgress / 100) * 60) % 60).toString().padStart(2, '0')} / {selectedDoc.duration}
+                            {videoRef.current ? Math.floor(videoRef.current.currentTime / 60) : 0}:
+                            {videoRef.current ? Math.floor(videoRef.current.currentTime % 60).toString().padStart(2, '0') : "00"} / {selectedDoc.duration}
                            </span>
                         </div>
                         <div className="flex items-center gap-4">
