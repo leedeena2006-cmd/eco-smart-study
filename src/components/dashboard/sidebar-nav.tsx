@@ -50,12 +50,14 @@ export function SidebarNav({ role }: SidebarNavProps) {
       { label: "Assignments", href: "/dashboard/teacher/assignments", icon: BookOpen },
       { label: "Attendance", href: "/dashboard/teacher/attendance", icon: Calendar },
       { label: "AI Assistant", href: "/dashboard/teacher/ai", icon: MessageSquare },
+      { label: "Profile", href: "/dashboard/teacher/profile", icon: User },
     ],
     parent: [
       { label: "Overview", href: "/dashboard/parent", icon: LayoutDashboard },
       { label: "Attendance", href: "/dashboard/parent/attendance", icon: Calendar },
       { label: "Grades", href: "/dashboard/parent/grades", icon: BarChart3 },
       { label: "Activity", href: "/dashboard/parent/activity", icon: Video },
+      { label: "Profile", href: "/dashboard/parent/profile", icon: User },
     ],
   };
 
