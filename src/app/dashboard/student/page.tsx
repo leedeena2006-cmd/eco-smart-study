@@ -4,6 +4,7 @@
 import { StatCard } from "@/components/dashboard/stat-card";
 import { PaperWasteCalc } from "@/components/dashboard/paper-waste-calc";
 import { StressRelief } from "@/components/dashboard/stress-relief";
+import { EcoImpactChart } from "@/components/dashboard/eco-impact-chart";
 import { 
   BookOpen, 
   Calendar, 
@@ -93,8 +94,11 @@ export default function StudentDashboard() {
           </Card>
         </div>
 
-        {/* Right Columns: Upcoming Classes & Assignments */}
+        {/* Right Columns: Upcoming Classes & Eco Impact Chart */}
         <div className="lg:col-span-2 space-y-8">
+          {/* Sustainability Trends Graph */}
+          <EcoImpactChart />
+
           {/* Upcoming Schedule */}
           <Card className="border-none shadow-sm">
             <CardHeader>
@@ -134,7 +138,7 @@ export default function StudentDashboard() {
             </CardContent>
           </Card>
 
-          {/* Assignments */}
+          {/* Assignments Summary */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card className="border-none shadow-sm">
               <CardHeader>
