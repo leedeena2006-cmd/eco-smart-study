@@ -1,0 +1,23 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "hero-bg",
+      "description": "Clean modern university library background",
+      "imageUrl": "https://picsum.photos/seed/eco1/1200/800",
+      "imageHint": "university library"
+    },
+    {
+      "id": "student-avatar",
+      "description": "College student profile picture",
+      "imageUrl": "https://picsum.photos/seed/eco2/200/200",
+      "imageHint": "student portrait"
+    },
+    {
+      "id": "lecture-thumbnail",
+      "description": "Video lecture thumbnail",
+      "imageUrl": "https://picsum.photos/seed/eco3/400/250",
+      "imageHint": "classroom lecture"
+    }
+  ]
+}
