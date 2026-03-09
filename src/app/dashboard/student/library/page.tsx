@@ -14,9 +14,12 @@ import {
   FileBadge,
   Video,
   PlayCircle,
+  PauseCircle,
   Clock,
   CheckCircle,
-  Loader2
+  Loader2,
+  Volume2,
+  Maximize
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -27,6 +30,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "@/hooks/use-toast";
 import Image from "next/image";
+import { cn } from "@/lib/utils";
 
 interface Document {
   id: string;
@@ -38,6 +42,7 @@ interface Document {
   content?: string;
   thumbnail?: string;
   duration?: string;
+  videoUrl?: string;
 }
 
 const libraryDocs: Document[] = [
@@ -58,7 +63,8 @@ const libraryDocs: Document[] = [
     date: "Oct 24, 2024",
     size: "145 MB",
     duration: "18:42",
-    thumbnail: "https://picsum.photos/seed/vid1/800/450"
+    thumbnail: "https://picsum.photos/seed/vid1/800/450",
+    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
   },
   {
     id: "syl-ai202",
@@ -86,7 +92,8 @@ const libraryDocs: Document[] = [
     date: "Oct 25, 2024",
     size: "210 MB",
     duration: "24:15",
-    thumbnail: "https://picsum.photos/seed/vid2/800/450"
+    thumbnail: "https://picsum.photos/seed/vid2/800/450",
+    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"
   },
   {
     id: "syl-cc303",
@@ -105,6 +112,25 @@ export default function LibraryPage() {
   const [activeTab, setActiveTab] = useState("all");
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [downloadProgress, setDownloadProgress] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [videoProgress, setVideoProgress] = useState(33); // Starting at 33% for demo
+
+  // Reset playback state when changing selection
+  useEffect(() => {
+    setIsPlaying(false);
+    setVideoProgress(33);
+  }, [selectedDoc]);
+
+  // Simulate video playback progress
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (isPlaying) {
+      interval = setInterval(() => {
+        setVideoProgress(prev => (prev < 100 ? prev + 0.1 : 0));
+      }, 100);
+    }
+    return () => clearInterval(interval);
+  }, [isPlaying]);
 
   const filteredDocs = libraryDocs.filter(doc => {
     const matchesSearch = doc.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -179,47 +205,99 @@ export default function LibraryPage() {
             {selectedDoc.type === "Video" ? (
               <div className="w-full max-w-4xl p-8 space-y-6">
                 <div className="relative aspect-video bg-black rounded-3xl overflow-hidden shadow-2xl group border-8 border-white">
-                  {selectedDoc.thumbnail && (
-                    <Image 
-                      src={selectedDoc.thumbnail} 
-                      alt="Video Thumbnail" 
-                      fill 
-                      className="object-cover opacity-60"
-                    />
+                  {isPlaying ? (
+                    <div className="absolute inset-0 bg-slate-900 flex items-center justify-center">
+                       {/* In a real production app, we would use a proper video tag here */}
+                       <div className="text-white text-center space-y-4">
+                          <Loader2 className="animate-spin mx-auto text-primary" size={48} />
+                          <p className="font-bold text-sm">Streaming Digital Content...</p>
+                       </div>
+                    </div>
+                  ) : (
+                    <>
+                      {selectedDoc.thumbnail && (
+                        <Image 
+                          src={selectedDoc.thumbnail} 
+                          alt="Video Thumbnail" 
+                          fill 
+                          className="object-cover opacity-60"
+                        />
+                      )}
+                    </>
                   )}
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <Button size="lg" className="h-20 w-20 rounded-full bg-primary/90 hover:bg-primary hover:scale-110 transition-all shadow-xl">
-                      <PlayCircle size={40} />
+                  
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/40 transition-colors">
+                    <Button 
+                      size="lg" 
+                      onClick={() => setIsPlaying(!isPlaying)}
+                      className="h-20 w-20 rounded-full bg-primary/90 hover:bg-primary hover:scale-110 transition-all shadow-xl"
+                    >
+                      {isPlaying ? <PauseCircle size={40} /> : <PlayCircle size={40} />}
                     </Button>
                   </div>
-                  <div className="absolute bottom-0 inset-x-0 p-6 bg-gradient-to-t from-black/80 to-transparent flex justify-between items-center">
-                    <div className="flex items-center gap-4 text-white">
-                      <PlayCircle size={20} />
-                      <div className="h-1 w-64 bg-white/20 rounded-full overflow-hidden">
-                        <div className="h-full bg-primary w-1/3" />
+
+                  <div className="absolute bottom-0 inset-x-0 p-6 bg-gradient-to-t from-black/90 to-transparent">
+                    <div className="flex flex-col gap-4">
+                      <div className="w-full h-1.5 bg-white/20 rounded-full overflow-hidden cursor-pointer group/progress">
+                        <div 
+                          className="h-full bg-primary transition-all duration-300 relative" 
+                          style={{ width: `${videoProgress}%` }}
+                        >
+                          <div className="absolute right-0 top-1/2 -translate-y-1/2 h-3 w-3 bg-white rounded-full opacity-0 group-hover/progress:opacity-100 shadow-lg" />
+                        </div>
                       </div>
-                      <span className="text-xs font-mono">06:12 / {selectedDoc.duration}</span>
+                      
+                      <div className="flex justify-between items-center text-white">
+                        <div className="flex items-center gap-6">
+                           <button onClick={() => setIsPlaying(!isPlaying)} className="hover:text-primary transition-colors">
+                              {isPlaying ? <PauseCircle size={24} /> : <PlayCircle size={24} />}
+                           </button>
+                           <div className="flex items-center gap-2">
+                              <Volume2 size={20} className="text-white/60" />
+                              <div className="w-16 h-1 bg-white/20 rounded-full">
+                                <div className="w-3/4 h-full bg-white" />
+                              </div>
+                           </div>
+                           <span className="text-xs font-mono font-bold">
+                            {Math.floor((videoProgress / 100) * 18)}:{(Math.floor((videoProgress / 100) * 60) % 60).toString().padStart(2, '0')} / {selectedDoc.duration}
+                           </span>
+                        </div>
+                        <div className="flex items-center gap-4">
+                           <Badge className="bg-white/20 backdrop-blur-md border-none text-[10px] font-black tracking-widest px-3">1080P HD</Badge>
+                           <Maximize size={20} className="text-white/60 hover:text-white cursor-pointer" />
+                        </div>
+                      </div>
                     </div>
-                    <Badge className="bg-white/20 backdrop-blur-md border-none text-[10px] font-bold">1080p HD</Badge>
                   </div>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="bg-white p-6 rounded-2xl shadow-sm space-y-2">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Speaker</p>
-                    <p className="text-sm font-bold text-slate-900">Dr. Alan Turing Jr.</p>
+                  <div className="bg-white p-6 rounded-2xl shadow-sm space-y-2 border border-slate-100">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Instructor</p>
+                    <p className="text-sm font-bold text-slate-900">Dr. Sarah Miller</p>
                   </div>
-                  <div className="bg-white p-6 rounded-2xl shadow-sm space-y-2">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Lecture Date</p>
+                  <div className="bg-white p-6 rounded-2xl shadow-sm space-y-2 border border-slate-100">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Released</p>
                     <p className="text-sm font-bold text-slate-900">{selectedDoc.date}</p>
                   </div>
-                  <div className="bg-white p-6 rounded-2xl shadow-sm space-y-2">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">File Status</p>
+                  <div className="bg-white p-6 rounded-2xl shadow-sm space-y-2 border border-slate-100">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</p>
                     <p className="text-sm font-bold text-emerald-600 flex items-center gap-2">
-                      <CheckCircle size={14} /> Available Offline
+                      <CheckCircle size={14} /> Synced Offline
                     </p>
                   </div>
                 </div>
+
+                <Card className="border-none shadow-sm bg-primary/5">
+                  <CardContent className="p-6">
+                    <h4 className="text-sm font-bold text-primary mb-2 uppercase tracking-tight">Lecture Summary</h4>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      In this session, we dive deep into the mathematical foundations of backpropagation. 
+                      You'll learn how gradient descent is applied across multiple layers of a neural network 
+                      to minimize error functions effectively. Recommended for exam preparation.
+                    </p>
+                  </CardContent>
+                </Card>
               </div>
             ) : (
               <ScrollArea className="h-[600px] w-full p-8">
@@ -364,4 +442,3 @@ export default function LibraryPage() {
     </div>
   );
 }
-
